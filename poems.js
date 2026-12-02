@@ -12,6 +12,19 @@
 
 window.POEMS = [
   {
+    title: "Under the Redwoods",
+    form: "Tanka",
+    date: "2026-12-02",
+    body: `The sun attacks now
+My friends, let us shelter here
+Under the redwoods
+We are wet and numerous
+Our time to attack comes soon`,
+    note: `Despite the day being sunny, in the cool, covered Redwood forests there is a bunch of water, VERY WET
+
+What if the sun is an attacking, invading army and the water is guerrilla soldiers, taking refuge in the forest before making a final stand (yet to happen)`,
+  },
+  {
     title: "Awake",
     form: "Haiku",
     date: "2026-11-25",
