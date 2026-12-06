@@ -10,7 +10,7 @@ const DEMO_CLIP = 75; // seconds of stand-in footage when no video is loaded
 const $ = (id) => document.getElementById(id);
 const els = {
   out: $('out'), video: $('video'), play: $('play'), playIcon: $('playIcon'), scrub: $('scrub'), tc: $('tc'),
-  tl: $('timeline'), syncText: $('syncText'), autoSync: $('autoSync'), 
+  tl: $('timeline'), syncText: $('syncText'), autoSync: $('autoSync'), badge: $('demoBadge'),
   rideName: $('rideName'), rideMeta: $('rideMeta'), rideChips: $('rideChips'), videoName: $('videoName'), videoMeta: $('videoMeta'),
   err: $('err'), toggles: $('toggles'), ftp: $('ftp'), scale: $('scale'), res: $('res'), range: $('range'),
   exportBtn: $('exportBtn'), pngBtn: $('pngBtn'), progress: $('progress'), bar: $('bar'), progText: $('progText'), cancel: $('cancel'),
@@ -48,7 +48,7 @@ async function setRide(file, isUser = true) {
     const ride = buildRide(await parseRideFile(file), file.name);
     state.ride = ride; state.userRide = isUser;
     state.rideBase = file.name.replace(/\.[^.]+$/, '');
-    els.rideName.textContent = isUser ? file.name : 'Using the sample ride for now';
+    els.rideName.textContent = isUser ? file.name : 'sample-ride.gpx';
     rideMeta();
     const names = [['power', 'Power'], ['hr', 'Heart rate'], ['cad', 'Cadence'], ['map', 'GPS'], ['ele', 'Elevation']];
     els.rideChips.replaceChildren(...names.map(([k, n]) => {
@@ -60,7 +60,7 @@ async function setRide(file, isUser = true) {
     if (state.video) applyTimestampSync(false);
     else state.offset = hardestMinute(ride);
     buildToggles();
-    updateSteps(); updateSyncText(); drawTimeline();
+    updateBadge(); updateSyncText(); drawTimeline();
     state.dirty = true;
   } catch (e) {
     showErr(`Couldn't read ${file.name}: ${e.message}`);
@@ -116,7 +116,7 @@ async function setVideo(file) {
   els.autoSync.disabled = !(state.created || file.lastModified);
   state.inPt = 0; state.outPt = v.duration;
   applyTimestampSync(true);
-  sizeCanvas(); updateSteps(); updateRange(); drawTimeline();
+  sizeCanvas(); updateBadge(); updateRange(); drawTimeline();
   state.dirty = true;
 }
 
@@ -333,20 +333,18 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
 });
 
-function updateSteps() {
-  const ride = $('rideDrop'), vid = $('videoDrop');
-  ride.classList.toggle('done', state.userRide);
-  vid.classList.toggle('done', !!state.video);
-  ride.classList.toggle('next', !state.userRide);
-  vid.classList.toggle('next', state.userRide && !state.video);
-  ride.parentElement.classList.toggle('compact', state.userRide && !!state.video);
-  $('ridePick').textContent = state.userRide ? 'Replace' : 'Choose file';
+function updateBadge() {
+  const msg = !state.userRide && !state.video ? 'Sample ride with stand-in footage. Add your own under Your files.'
+    : !state.userRide ? 'Showing sample ride data. Add your ride file under Your files to see your numbers.'
+    : !state.video ? 'Stand-in footage. Add your video under Your files to export it with this overlay.' : '';
+  els.badge.textContent = msg; els.badge.hidden = !msg;
+  const r = $('rideDrop'), v = $('videoDrop');
+  r.dataset.state = state.userRide ? 'done' : 'sample';
+  v.dataset.state = state.video ? 'done' : 'empty';
+  $('rideState').textContent = state.userRide ? 'Loaded' : 'Using the sample ride';
+  $('videoState').textContent = state.video ? 'Loaded' : 'Not added yet';
+  $('ridePick').textContent = state.userRide ? 'Replace' : 'Choose ride file';
   $('videoPick').textContent = state.video ? 'Replace' : 'Choose video';
-  $('startNote').textContent = state.userRide && state.video
-    ? 'Both files are in. Check the sync below, then export.'
-    : state.userRide ? 'Ride loaded. Add the video you recorded on this ride.'
-    : state.video ? 'Video loaded. Now add the ride file from the same ride.'
-    : 'Click a box or drag your files anywhere on this page. Until then, the preview shows a sample ride.';
 }
 
 // ---------- files: pickers and drag-and-drop ----------
@@ -413,7 +411,7 @@ els.pngBtn.addEventListener('click', () => {
 
 // ---------- start ----------
 if (REPO_URL) { const a = $('repo'); a.href = REPO_URL; a.hidden = false; }
-sizeCanvas(); updateRange(); buildToggles(); updateSteps();
+sizeCanvas(); updateRange(); buildToggles(); updateBadge();
 document.fonts.load('700 40px "Barlow Condensed"').finally(() => (state.dirty = true));
 fetch('sample/sample-ride.gpx')
   .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
