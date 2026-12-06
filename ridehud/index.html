@@ -16,11 +16,37 @@
     <svg class="mark" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="9" fill="var(--accent)"/><path d="M7 27h6l4-12 5 16 4-10 2 6h5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div>
       <h1>RideHUD</h1>
-      <p class="sub">Put your power, heart rate and route on your ride video. Everything runs in your browser, and your files are never uploaded.</p>
+      <p class="sub">Add a ride file and a video, line them up, and export a clip with your power, heart rate and route on it. Everything runs in your browser and nothing is uploaded.</p>
     </div>
   </div>
   <a id="repo" class="repo" hidden>View source</a>
 </header>
+
+<section class="start" aria-label="Add your files">
+  <label class="drop next" id="rideDrop">
+    <input id="rideInput" type="file" accept=".gpx,.fit,.tcx,application/gpx+xml">
+    <span class="num" aria-hidden="true">1</span>
+    <span class="dtext">
+      <span class="dtitle">Add your ride file</span>
+      <span class="fname" id="rideName">Using the sample ride for now</span>
+      <span class="fmeta" id="rideMeta">GPX, FIT or TCX from Garmin, Wahoo, Strava and others</span>
+      <span class="chips" id="rideChips"></span>
+    </span>
+    <span class="pick" id="ridePick">Choose file</span>
+  </label>
+  <label class="drop" id="videoDrop">
+    <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v">
+    <span class="num" aria-hidden="true">2</span>
+    <span class="dtext">
+      <span class="dtitle">Add your video</span>
+      <span class="fname" id="videoName">Showing stand-in footage for now</span>
+      <span class="fmeta" id="videoMeta">MP4, MOV or WebM from a phone, GoPro or action cam</span>
+    </span>
+    <span class="pick" id="videoPick">Choose video</span>
+  </label>
+  <p class="startnote" id="startNote">Click a box or drag your files anywhere on this page. Until then, the preview shows a sample ride.</p>
+  <p class="err" id="err" role="alert" hidden></p>
+</section>
 
 <main class="app">
   <section class="stagecol" aria-label="Preview">
@@ -29,7 +55,6 @@
       <canvas id="out" aria-label="Video preview with data overlay"></canvas>
       <div class="drop-hint" id="dropHint">Drop a ride file or video anywhere</div>
     </div>
-    <p class="badge" id="demoBadge">Sample ride with stand-in footage. Add your own files to make it yours.</p>
 
     <div class="transport">
       <button id="play" class="icon" aria-label="Play"><svg viewBox="0 0 24 24"><path id="playIcon" d="M7 4l13 8-13 8z"/></svg></button>
@@ -41,7 +66,7 @@
 
     <div class="sync">
       <div class="sync-head">
-        <h2>Sync</h2>
+        <h2><span class="n">3</span>Line them up</h2>
         <p id="syncText" class="muted">Video starts 15:00 into the ride</p>
         <div class="nudge">
           <button data-n="-10">−10s</button><button data-n="-1">−1s</button>
@@ -56,30 +81,10 @@
 
   <aside class="side">
     <section class="card">
-      <h2>Files</h2>
-      <label class="file" id="rideDrop">
-        <input id="rideInput" type="file" accept=".gpx,.fit,.tcx,application/gpx+xml">
-        <span class="ftype">Ride</span>
-        <span class="fname" id="rideName">sample-ride.gpx</span>
-        <span class="fmeta" id="rideMeta">Loading sample…</span>
-        <span class="chips" id="rideChips"></span>
-      </label>
-      <label class="file" id="videoDrop">
-        <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v">
-        <span class="ftype">Video</span>
-        <span class="fname" id="videoName">Choose a video</span>
-        <span class="fmeta" id="videoMeta">MP4, MOV or WebM. Phone, GoPro and action-cam clips all work.</span>
-      </label>
-      <p class="err" id="err" role="alert" hidden></p>
-    </section>
-
-    <section class="card">
-      <h2>On screen</h2>
+      <h2><span class="n">4</span>Customize</h2>
+      <p class="sublab">Show on video</p>
       <div class="toggles" id="toggles"></div>
-    </section>
-
-    <section class="card">
-      <h2>Style</h2>
+      <p class="sublab">Style</p>
       <div class="row"><span class="lab">Units</span>
         <div class="seg" id="units"><button data-v="imperial">mph · ft</button><button data-v="metric">km/h · m</button></div></div>
       <div class="row"><span class="lab">Power</span>
@@ -94,7 +99,7 @@
     </section>
 
     <section class="card">
-      <h2>Export</h2>
+      <h2><span class="n">5</span>Export</h2>
       <div class="row"><label class="lab" for="res">Resolution</label>
         <select id="res"><option value="source">Same as video</option><option value="1080" selected>1080p</option><option value="720">720p</option></select></div>
       <div class="row"><span class="lab">Range</span><span id="range" class="mono">0:00 to 0:00</span></div>

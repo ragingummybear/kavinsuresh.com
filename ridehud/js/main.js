@@ -10,7 +10,7 @@ const DEMO_CLIP = 75; // seconds of stand-in footage when no video is loaded
 const $ = (id) => document.getElementById(id);
 const els = {
   out: $('out'), video: $('video'), play: $('play'), playIcon: $('playIcon'), scrub: $('scrub'), tc: $('tc'),
-  tl: $('timeline'), syncText: $('syncText'), autoSync: $('autoSync'), badge: $('demoBadge'),
+  tl: $('timeline'), syncText: $('syncText'), autoSync: $('autoSync'), 
   rideName: $('rideName'), rideMeta: $('rideMeta'), rideChips: $('rideChips'), videoName: $('videoName'), videoMeta: $('videoMeta'),
   err: $('err'), toggles: $('toggles'), ftp: $('ftp'), scale: $('scale'), res: $('res'), range: $('range'),
   exportBtn: $('exportBtn'), pngBtn: $('pngBtn'), progress: $('progress'), bar: $('bar'), progText: $('progText'), cancel: $('cancel'),
@@ -48,7 +48,7 @@ async function setRide(file, isUser = true) {
     const ride = buildRide(await parseRideFile(file), file.name);
     state.ride = ride; state.userRide = isUser;
     state.rideBase = file.name.replace(/\.[^.]+$/, '');
-    els.rideName.textContent = file.name;
+    els.rideName.textContent = isUser ? file.name : 'Using the sample ride for now';
     rideMeta();
     const names = [['power', 'Power'], ['hr', 'Heart rate'], ['cad', 'Cadence'], ['map', 'GPS'], ['ele', 'Elevation']];
     els.rideChips.replaceChildren(...names.map(([k, n]) => {
@@ -60,7 +60,7 @@ async function setRide(file, isUser = true) {
     if (state.video) applyTimestampSync(false);
     else state.offset = hardestMinute(ride);
     buildToggles();
-    updateBadge(); updateSyncText(); drawTimeline();
+    updateSteps(); updateSyncText(); drawTimeline();
     state.dirty = true;
   } catch (e) {
     showErr(`Couldn't read ${file.name}: ${e.message}`);
@@ -116,7 +116,7 @@ async function setVideo(file) {
   els.autoSync.disabled = !(state.created || file.lastModified);
   state.inPt = 0; state.outPt = v.duration;
   applyTimestampSync(true);
-  sizeCanvas(); updateBadge(); updateRange(); drawTimeline();
+  sizeCanvas(); updateSteps(); updateRange(); drawTimeline();
   state.dirty = true;
 }
 
@@ -333,11 +333,20 @@ document.addEventListener('keydown', (e) => {
   if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
 });
 
-function updateBadge() {
-  const msg = !state.userRide && !state.video ? 'Sample ride with stand-in footage. Add your own ride file and video to make it yours.'
-    : !state.userRide ? 'Showing sample ride data. Add your ride file to see your numbers.'
-    : !state.video ? 'Stand-in footage. Add your video to export it with this overlay.' : '';
-  els.badge.textContent = msg; els.badge.hidden = !msg;
+function updateSteps() {
+  const ride = $('rideDrop'), vid = $('videoDrop');
+  ride.classList.toggle('done', state.userRide);
+  vid.classList.toggle('done', !!state.video);
+  ride.classList.toggle('next', !state.userRide);
+  vid.classList.toggle('next', state.userRide && !state.video);
+  ride.parentElement.classList.toggle('compact', state.userRide && !!state.video);
+  $('ridePick').textContent = state.userRide ? 'Replace' : 'Choose file';
+  $('videoPick').textContent = state.video ? 'Replace' : 'Choose video';
+  $('startNote').textContent = state.userRide && state.video
+    ? 'Both files are in. Check the sync below, then export.'
+    : state.userRide ? 'Ride loaded. Add the video you recorded on this ride.'
+    : state.video ? 'Video loaded. Now add the ride file from the same ride.'
+    : 'Click a box or drag your files anywhere on this page. Until then, the preview shows a sample ride.';
 }
 
 // ---------- files: pickers and drag-and-drop ----------
@@ -355,6 +364,12 @@ function route(files) {
   window.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; document.body.classList.add('dragging'); });
   window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
   window.addEventListener('dragover', (e) => e.preventDefault());
+  for (const id of ['rideDrop', 'videoDrop']) {
+    const el = $(id);
+    el.addEventListener('dragenter', () => el.classList.add('over'));
+    el.addEventListener('dragleave', () => el.classList.remove('over'));
+    el.addEventListener('drop', () => el.classList.remove('over'));
+  }
   window.addEventListener('drop', (e) => {
     e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
     route(e.dataTransfer.files);
@@ -398,7 +413,7 @@ els.pngBtn.addEventListener('click', () => {
 
 // ---------- start ----------
 if (REPO_URL) { const a = $('repo'); a.href = REPO_URL; a.hidden = false; }
-sizeCanvas(); updateRange(); buildToggles();
+sizeCanvas(); updateRange(); buildToggles(); updateSteps();
 document.fonts.load('700 40px "Barlow Condensed"').finally(() => (state.dirty = true));
 fetch('sample/sample-ride.gpx')
   .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))
