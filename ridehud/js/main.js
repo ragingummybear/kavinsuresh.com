@@ -7,7 +7,7 @@ import { createTrim } from './trim.js';
 // Set this to your repository URL to show a "View source" link in the header.
 const REPO_URL = 'https://github.com/ragingummybear/ridehud';
 // Set this to a donation page (Buy Me a Coffee, Ko-fi, GitHub Sponsors...) to show "Support RideHUD".
-const DONATE_URL = '';
+const DONATE_URL = 'https://buymeacoffee.com/kavinsuresh';
 const DEMO_CLIP = 75; // seconds of stand-in footage when no video is loaded
 
 const $ = (id) => document.getElementById(id);
