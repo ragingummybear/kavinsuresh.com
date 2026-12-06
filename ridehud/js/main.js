@@ -358,20 +358,33 @@ function route(files) {
   }
 }
 {
+  const hasFiles = (e) => [...(e.dataTransfer?.types || [])].includes('Files');
   let depth = 0;
-  window.addEventListener('dragenter', (e) => { e.preventDefault(); depth++; document.body.classList.add('dragging'); });
-  window.addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
-  window.addEventListener('dragover', (e) => e.preventDefault());
-  for (const id of ['rideDrop', 'videoDrop']) {
+  const reset = () => { depth = 0; document.body.classList.remove('dragging'); document.querySelectorAll('.file.over').forEach((x) => x.classList.remove('over')); };
+  window.addEventListener('dragenter', (e) => { if (!hasFiles(e)) return; e.preventDefault(); depth++; document.body.classList.add('dragging'); });
+  window.addEventListener('dragleave', (e) => { if (!hasFiles(e)) return; if (--depth <= 0) reset(); });
+  window.addEventListener('dragover', (e) => { if (!hasFiles(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+  window.addEventListener('drop', (e) => { if (!hasFiles(e)) return; e.preventDefault(); reset(); route(e.dataTransfer.files); });
+  window.addEventListener('blur', reset);
+  // each card takes its own kind of file
+  for (const [id, kind] of [['rideDrop', 'ride'], ['videoDrop', 'video']]) {
     const el = $(id);
-    el.addEventListener('dragenter', () => el.classList.add('over'));
-    el.addEventListener('dragleave', () => el.classList.remove('over'));
-    el.addEventListener('drop', () => el.classList.remove('over'));
+    let d = 0;
+    el.addEventListener('dragenter', (e) => { if (hasFiles(e)) { d++; el.classList.add('over'); } });
+    el.addEventListener('dragleave', (e) => { if (hasFiles(e) && --d <= 0) { d = 0; el.classList.remove('over'); } });
+    el.addEventListener('drop', (e) => {
+      if (!hasFiles(e)) return;
+      e.preventDefault(); e.stopPropagation(); d = 0; reset();
+      const files = [...e.dataTransfer.files];
+      const isRide = (f) => /\.(gpx|fit|tcx)$/i.test(f.name);
+      const isVideo = (f) => f.type.startsWith('video/') || /\.(mp4|mov|m4v|webm)$/i.test(f.name);
+      const match = files.find(kind === 'ride' ? isRide : isVideo);
+      if (match) kind === 'ride' ? setRide(match) : setVideo(match);
+      else showErr(kind === 'ride' ? 'That card takes a ride file (GPX, FIT or TCX).' : 'That card takes a video (MP4, MOV or WebM).');
+      const rest = files.filter((f) => f !== match && (isRide(f) || isVideo(f)));
+      if (rest.length) route(rest);
+    });
   }
-  window.addEventListener('drop', (e) => {
-    e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
-    route(e.dataTransfer.files);
-  });
 }
 
 // ---------- export ----------

@@ -35,6 +35,7 @@
         <span class="fmeta" id="rideMeta">Loading sample…</span>
         <span class="chips" id="rideChips"></span>
         <span class="fbtn" id="ridePick">Choose ride file</span>
+        <span class="dropcue">Drop ride file here</span>
       </label>
       <label class="file" id="videoDrop" data-state="empty">
         <input id="videoInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v">
@@ -43,8 +44,9 @@
         <span class="fname" id="videoName">MP4, MOV or WebM</span>
         <span class="fmeta" id="videoMeta">Phone, GoPro and action-cam clips all work.</span>
         <span class="fbtn" id="videoPick">Choose video</span>
+        <span class="dropcue">Drop video here</span>
       </label>
-      <p class="fintro small">Or drag files anywhere on the page.</p>
+      <p class="fintro small">Or drag and drop files onto a card, or anywhere on the page.</p>
       <p class="err" id="err" role="alert" hidden></p>
     </section>
   </aside>
@@ -53,7 +55,7 @@
     <div class="stage" id="stage">
       <video id="video" playsinline preload="auto"></video>
       <canvas id="out" aria-label="Video preview with data overlay"></canvas>
-      <div class="drop-hint" id="dropHint">Drop a ride file or video anywhere</div>
+      <div class="drop-hint" id="dropHint">Drop your ride file or video</div>
     </div>
     <p class="badge" id="demoBadge">Sample ride with stand-in footage. Add your own under Your files.</p>
 

@@ -140,3 +140,9 @@ button:disabled{opacity:.45;cursor:default}
   .files .ftype{font-size:18px}
   .files .fbtn{margin-top:6px;padding:8px 6px}
 }
+
+/* drag and drop */
+.dropcue{display:none;position:absolute;inset:0;place-items:center;border-radius:10px;background:color-mix(in srgb,var(--accent) 88%,#000);color:#fff;font:700 20px "Barlow Condensed",sans-serif;pointer-events:none}
+body.dragging .file{border-style:dashed;border-color:var(--accent)}
+body.dragging .file .dropcue{display:grid;background:color-mix(in srgb,var(--accent) 16%,var(--bg));color:var(--accent-ink)}
+body.dragging .file.over .dropcue{background:var(--accent);color:#fff}
