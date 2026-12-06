@@ -59,6 +59,8 @@
       <video id="video" playsinline preload="auto"></video>
       <canvas id="out" aria-label="Video preview with data overlay"></canvas>
       <div class="drop-hint" id="dropHint">Drop your ride file or video</div>
+      <div class="countdown" id="countdown" hidden></div>
+      <div class="recbadge" id="recBadge" hidden><i></i><span id="recTime">REC 0:00</span></div>
     </div>
     <p class="badge" id="demoBadge">Sample ride with stand-in footage. Add your own under Your files.</p>
 
@@ -80,6 +82,25 @@
       </div>
       <div class="track" id="track" aria-label="Trim bar"></div>
       <p class="hint">Drag the orange ends to trim the start and finish. To cut something out of the middle, split at the playhead on both sides of it, click that section, then remove it.</p>
+    </div>
+
+    <div class="voice">
+      <div class="trim-head">
+        <h2>Voiceover</h2>
+        <p id="voiceText" class="muted">Talk over the video in short takes</p>
+        <div class="trim-btns">
+          <button id="recBtn" class="rec" title="Record from the playhead (R)"><i></i><span>Record at playhead</span></button>
+          <button id="vDel" class="ghost" disabled>Delete clip</button>
+          <button id="vClear" class="ghost" disabled>Clear all</button>
+        </div>
+      </div>
+      <div class="lane" id="lane" aria-label="Voiceover clips"></div>
+      <div class="vmix">
+        <label for="vVol">Voice <input id="vVol" type="range" min="0" max="2" step="0.05" value="1"></label>
+        <label for="oVol">Video sound <input id="oVol" type="range" min="0" max="1" step="0.05" value="1"></label>
+        <label class="chk"><input id="duck" type="checkbox" checked> Lower video sound while I talk</label>
+      </div>
+      <p class="hint">Press Record (or <kbd>R</kbd>), wait for 3-2-1, and talk while the video plays. Press again to stop. Each take is its own clip: drag it to move it, or record over it to replace that part. Headphones keep the video's sound out of your mic. Clips are not saved if you reload the page.</p>
     </div>
 
     <div class="sync">

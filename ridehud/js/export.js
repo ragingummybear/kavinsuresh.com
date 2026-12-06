@@ -15,24 +15,6 @@ export function pickFormat() {
   return null;
 }
 
-const audioGraphs = new WeakMap();
-// Routes the element's audio through Web Audio once, so it can be recorded.
-function audioFor(video) {
-  let g = audioGraphs.get(video);
-  if (!g) {
-    const AC = window.AudioContext || window.webkitAudioContext;
-    const ac = new AC();
-    const src = ac.createMediaElementSource(video);
-    const speakers = ac.createGain();
-    const rec = ac.createMediaStreamDestination();
-    src.connect(speakers).connect(ac.destination);
-    src.connect(rec);
-    g = { ac, speakers, rec };
-    audioGraphs.set(video, g);
-  }
-  return g;
-}
-
 /**
  * @param {object} p
  * @param {HTMLCanvasElement} p.canvas   canvas that render() draws into
@@ -41,20 +23,19 @@ function audioFor(video) {
  * @param {(t:number)=>void} p.render   draws the frame for clip time t
  * @param {(f:number)=>void} p.onProgress   0..1
  * @param {AbortSignal} p.signal
+ * @param {object} [p.bus]   shared audio graph (js/audio.js); its mix is recorded
+ * @param {(r:{s:number,e:number})=>void} [p.onRangeStart]   called as each kept part starts playing
+ * @param {()=>void} [p.onRangeEnd]
  */
-export async function recordClip({ canvas, video, ranges, fps = 30, render, onProgress, signal }) {
+export async function recordClip({ canvas, video, ranges, fps = 30, render, onProgress, signal, bus, onRangeStart, onRangeEnd }) {
   const fmt = pickFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try a current version of Chrome, Edge or Safari.');
   if (!ranges?.length) throw new Error('Nothing to export: every part of the clip is trimmed out.');
   const stream = canvas.captureStream(fps);
-  let graph = null;
-  if (video) {
-    try {
-      graph = audioFor(video);
-      await graph.ac.resume();
-      for (const tr of graph.rec.stream.getAudioTracks()) stream.addTrack(tr);
-      graph.speakers.gain.value = 0; // keep export quiet
-    } catch { graph = null; }
+  if (bus) {
+    await bus.ac.resume();
+    for (const tr of bus.rec.stream.getAudioTracks()) stream.addTrack(tr);
+    bus.monitor.gain.value = 0; // keep export quiet
   }
   const px = canvas.width * canvas.height;
   const rec = new MediaRecorder(stream, {
@@ -95,9 +76,10 @@ export async function recordClip({ canvas, video, ranges, fps = 30, render, onPr
           };
           // frame callbacks stop when the video ends, so listen for the end too
           video.addEventListener('ended', fin, { once: true });
-          video.play().then(() => tick(), reject);
+          video.play().then(() => { onRangeStart?.(r); tick(); }, reject);
         } else {
           const t0 = performance.now();
+          onRangeStart?.(r);
           const tick = () => {
             if (aborted) return reject(new DOMException('Export cancelled', 'AbortError'));
             const t = r.s + (performance.now() - t0) / 1000;
@@ -109,13 +91,15 @@ export async function recordClip({ canvas, video, ranges, fps = 30, render, onPr
           tick();
         }
       });
+      onRangeEnd?.();
       if (video) video.pause();
       if (rec.state === 'recording') rec.pause();
       done += r.e - r.s;
     }
   } finally {
     if (video) video.pause();
-    if (graph) graph.speakers.gain.value = 1;
+    onRangeEnd?.();
+    if (bus) bus.monitor.gain.value = 1;
     if (rec.state !== 'inactive') rec.stop();
   }
   await stopped;

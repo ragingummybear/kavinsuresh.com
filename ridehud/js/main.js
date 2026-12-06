@@ -3,6 +3,8 @@ import { buildRide } from './ride.js';
 import { drawOverlay, drawDemoScene, DEFAULTS, fmt } from './overlay.js';
 import { recordClip, saveBlob, pickFormat } from './export.js';
 import { createTrim } from './trim.js';
+import { audio, attachVideo } from './audio.js';
+import { createVoice } from './voice.js';
 
 // Set this to your repository URL to show a "View source" link in the header.
 const REPO_URL = 'https://github.com/ragingummybear/ridehud';
@@ -19,6 +21,8 @@ const els = {
   exportBtn: $('exportBtn'), pngBtn: $('pngBtn'), progress: $('progress'), bar: $('bar'), progText: $('progText'), cancel: $('cancel'),
 };
 const ctx = els.out.getContext('2d');
+let voice = null; // voiceover clips, created below
+const rec = { active: false, counting: false, cancel: null, mr: null, stream: null, start: 0, chunks: [] };
 
 const state = {
   ride: null, userRide: false, rideBase: 'ride',
@@ -118,6 +122,7 @@ async function setVideo(file) {
   els.videoMeta.textContent = `${v.videoWidth}×${v.videoHeight} · ${fmt.time(v.duration)} · ${when}`;
   els.autoSync.disabled = !(state.created || file.lastModified);
   trim.reset();
+  voice?.clear();
   applyTimestampSync(true);
   sizeCanvas(); updateBadge(); drawTimeline();
   state.dirty = true;
@@ -154,6 +159,7 @@ function render(t) {
   if (state.video && els.video.readyState >= 2) ctx.drawImage(els.video, 0, 0, W, H);
   else { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); if (!state.video) drawDemoScene(ctx, W, H, state.ride, state.offset + t); }
   drawOverlay(ctx, W, H, state.ride, state.offset + t, state.opts);
+  voice?.levels(t);
 }
 
 function loop(now) {
@@ -162,7 +168,12 @@ function loop(now) {
       state.demoT += (now - state.lastTick) / 1000;
       state.dirty = true;
     }
-    if (state.playing && trim) {
+    if (rec.active) {
+      const t = clipT();
+      $('recTime').textContent = 'REC ' + fmt.time(t - rec.start);
+      voice.showRecording(rec.start, t);
+      if (!state.video && t >= DEMO_CLIP) stopRecording();
+    } else if (state.playing && trim) {
       const t = clipT(), p = trim.playable(t);
       if (p === null) { setPlaying(false); seek(trim.first()); }
       else if (p > t + 0.01) seek(p);
@@ -177,15 +188,22 @@ function loop(now) {
       els.tc.textContent = `${fmt.time(clipT())} / ${fmt.time(d)}`;
       drawTimeline();
       trim?.playhead(clipT());
+      voice?.playhead(clipT());
     }
   }
   requestAnimationFrame(loop);
 }
 
 function setPlaying(p) {
-  if (p && trim && trim.playable(clipT()) === null) seek(trim.first());
+  if (p && !rec.active && trim && trim.playable(clipT()) === null) seek(trim.first());
   state.playing = p;
+  if (p && (state.video || voice?.count())) {
+    // route sound through the shared graph (needs a click to start audio)
+    const a = state.video ? attachVideo(els.video) : audio();
+    a.ac.resume();
+  }
   if (state.video) p ? els.video.play() : els.video.pause();
+  if (p && !rec.active) voice?.play(clipT()); else voice?.stop();
   els.playIcon.setAttribute('d', p ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z');
   els.play.setAttribute('aria-label', p ? 'Pause' : 'Play');
 }
@@ -193,6 +211,7 @@ function setPlaying(p) {
 function seek(t) {
   t = Math.max(0, Math.min(clipDur(), t));
   if (state.video) els.video.currentTime = t; else state.demoT = t;
+  if (state.playing && !rec.active) voice?.play(t);
   state.dirty = true;
 }
 
@@ -333,7 +352,7 @@ els.res.addEventListener('change', sizeCanvas);
 
 // ---------- transport ----------
 els.play.addEventListener('click', () => setPlaying(!state.playing));
-els.video.addEventListener('ended', () => setPlaying(false));
+els.video.addEventListener('ended', () => (rec.active ? stopRecording() : setPlaying(false)));
 els.video.addEventListener('seeked', () => (state.dirty = true));
 els.scrub.addEventListener('input', () => seek((els.scrub.value / 1000) * clipDur()));
 function updateRange() {
@@ -376,11 +395,101 @@ $('splitBtn').addEventListener('click', () => { if (!trim.split()) showErr('Move
 $('cutBtn').addEventListener('click', () => trim.toggleSelected());
 $('trimReset').addEventListener('click', () => trim.reset());
 document.addEventListener('keydown', (e) => {
-  if (e.target.closest('input,select,textarea,button,canvas')) return;
-  if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
-  if (e.key === 's' || e.key === 'S') trim.split();
-  if ((e.key === 'Delete' || e.key === 'Backspace') && trim.selected()) { e.preventDefault(); trim.toggleSelected(); }
+  if (e.target.closest('input,select,textarea,[role=slider]') || e.metaKey || e.ctrlKey || e.altKey) return;
+  const onControl = !!e.target.closest('button,canvas,a');
+  if (e.code === 'Space' && !onControl) { e.preventDefault(); rec.active || rec.counting ? stopRecording() : setPlaying(!state.playing); }
+  if (e.key === 'r' || e.key === 'R') { e.preventDefault(); toggleRecording(); }
+  if ((e.key === 's' || e.key === 'S') && !rec.active) trim.split();
+  if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (voice.selected()) { e.preventDefault(); voice.removeSelected(); }
+    else if (trim.selected()) { e.preventDefault(); trim.toggleSelected(); }
+  }
 });
+
+// ---------- voiceover ----------
+voice = createVoice({
+  lane: $('lane'), getDur: clipDur, getT: clipT, seek: (t) => seek(t),
+  onChange: () => { updateVoiceUI(); state.dirty = true; },
+});
+function updateVoiceUI() {
+  const n = voice.count();
+  $('voiceText').textContent = n ? `${n} ${n === 1 ? 'clip' : 'clips'}, ${fmt.time(voice.total())} of voice` : 'Talk over the video in short takes';
+  $('vDel').disabled = !voice.selected();
+  $('vClear').disabled = !n;
+}
+function recUI(on) {
+  const b = $('recBtn');
+  b.classList.toggle('on', on);
+  b.querySelector('span').textContent = on ? 'Stop recording' : 'Record at playhead';
+  $('recBadge').hidden = !rec.active;
+}
+function endStream() { rec.stream?.getTracks().forEach((t) => t.stop()); rec.stream = null; }
+
+async function toggleRecording() {
+  if (rec.active || rec.counting) return stopRecording();
+  if (state.exporting) return;
+  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
+    showErr("This browser can't record audio. Try a current Chrome, Edge or Safari.");
+    return;
+  }
+  showErr('');
+  setPlaying(false);
+  if (clipT() >= clipDur() - 0.5) seek(0);
+  try {
+    rec.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+  } catch {
+    showErr(window.top !== window
+      ? 'The microphone is blocked in this embedded preview. Open RideHUD in its own tab (kavinsuresh.com/ridehud) to record.'
+      : "Microphone access was blocked. Allow the microphone for this site in your browser's settings, then try again.");
+    return;
+  }
+  // 3-2-1 countdown on the preview
+  rec.counting = true; recUI(true);
+  const cd = $('countdown');
+  const ok = await new Promise((res) => {
+    let n = 3; cd.textContent = n; cd.hidden = false;
+    const id = setInterval(() => { if (--n <= 0) { clearInterval(id); res(true); } else cd.textContent = n; }, 700);
+    rec.cancel = () => { clearInterval(id); res(false); };
+  });
+  cd.hidden = true; rec.counting = false; rec.cancel = null;
+  if (!ok) { endStream(); recUI(false); return; }
+
+  rec.chunks = [];
+  rec.mr = new MediaRecorder(rec.stream);
+  rec.mr.ondataavailable = (e) => e.data.size && rec.chunks.push(e.data);
+  rec.start = clipT();
+  rec.active = true;
+  rec.mr.start();
+  setPlaying(true); // plays the video without the existing voice clips
+  recUI(true);
+}
+
+async function stopRecording() {
+  if (rec.counting) { rec.cancel?.(); return; }
+  if (!rec.active) return;
+  rec.active = false;
+  const m = rec.mr;
+  const stopped = new Promise((r) => (m.onstop = r));
+  m.stop();
+  setPlaying(false);
+  await stopped;
+  endStream(); recUI(false); voice.showRecording(null);
+  try {
+    const blob = new Blob(rec.chunks, { type: m.mimeType });
+    const buf = await audio().ac.decodeAudioData(await blob.arrayBuffer());
+    voice.add(buf, rec.start);
+  } catch (e) {
+    showErr('Could not read that recording: ' + e.message);
+  }
+}
+
+$('recBtn').addEventListener('click', toggleRecording);
+$('vDel').addEventListener('click', () => voice.removeSelected());
+$('vClear').addEventListener('click', () => voice.clear());
+$('vVol').addEventListener('input', (e) => { voice.mix.voice = +e.target.value; state.dirty = true; });
+$('oVol').addEventListener('input', (e) => { voice.mix.orig = +e.target.value; state.dirty = true; });
+$('duck').addEventListener('change', (e) => { voice.mix.duck = e.target.checked; state.dirty = true; });
+voice.render(); updateVoiceUI();
 
 function updateBadge() {
   const msg = !state.userRide && !state.video ? 'Sample ride with stand-in footage. Add your own under Your files.'
@@ -445,7 +554,7 @@ function route(files) {
   els.exportBtn.disabled = !f;
 }
 els.exportBtn.addEventListener('click', async () => {
-  if (state.exporting) return;
+  if (state.exporting || rec.active || rec.counting) return;
   setPlaying(false); showErr('');
   const ac = new AbortController();
   state.exporting = ac;
@@ -456,6 +565,8 @@ els.exportBtn.addEventListener('click', async () => {
     const { blob, ext } = await recordClip({
       canvas: els.out, video: state.video ? els.video : null, ranges: trim.ranges(),
       render, onProgress: setP, signal: ac.signal,
+      bus: state.video ? attachVideo(els.video) : voice.count() ? audio() : null,
+      onRangeStart: (r) => voice.play(r.s), onRangeEnd: () => voice.stop(),
     });
     setP(1);
     if (DONATE_URL) $('thanks').hidden = false;
