@@ -4,7 +4,7 @@ import { drawOverlay, drawDemoScene, DEFAULTS, fmt } from './overlay.js';
 import { recordClip, saveBlob, pickFormat } from './export.js';
 
 // Set this to your repository URL to show a "View source" link in the header.
-const REPO_URL = 'https://github.com/ragingummybear/kavinsuresh.com/tree/main/ridehud';
+const REPO_URL = 'https://github.com/ragingummybear/ridehud';
 const DEMO_CLIP = 75; // seconds of stand-in footage when no video is loaded
 
 const $ = (id) => document.getElementById(id);

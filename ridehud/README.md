@@ -2,6 +2,8 @@
 
 Put your power, heart rate, cadence, speed, grade, elevation profile and route map on your cycling video, straight from the ride file your bike computer already records.
 
+**[Try it live at kavinsuresh.com/ridehud](https://kavinsuresh.com/ridehud/)**
+
 RideHUD runs entirely in the browser. Ride files and video are read locally and never uploaded anywhere, and there is no server, account or install.
 
 ![RideHUD editor with the sample ride loaded](docs/screenshot.png)
@@ -32,7 +34,7 @@ Keyboard: `Space` plays and pauses. With the timeline focused, `←` and `→` m
 It is a static site with no build step:
 
 ```bash
-git clone https://github.com/<you>/ridehud.git
+git clone https://github.com/ragingummybear/ridehud.git
 cd ridehud
 python3 -m http.server 8000
 # open http://localhost:8000
@@ -40,7 +42,7 @@ python3 -m http.server 8000
 
 ES modules need to be served over HTTP, so opening `index.html` straight from disk won't work.
 
-To host it, turn on **GitHub Pages** for the repo (Settings, then Pages, deploy from the `main` branch root). Set `REPO_URL` at the top of `js/main.js` to show a "View source" link in the header.
+To host it, turn on **GitHub Pages** for the repo (Settings, then Pages, deploy from the `main` branch root). `REPO_URL` at the top of `js/main.js` sets the "View source" link in the header.
 
 ## How it works
 

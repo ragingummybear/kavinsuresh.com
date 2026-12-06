@@ -14,7 +14,7 @@ window.PROJECTS = [
     imageAlt: "A video frame with RideHUD's overlay: power in watts with its training zone, heart rate, cadence, speed, grade, an elevation profile and a route map",
     links: [
       { label: "Try it live", href: "ridehud/" },
-      { label: "Source code", href: "https://github.com/ragingummybear/kavinsuresh.com/tree/main/ridehud" },
+      { label: "Source code", href: "https://github.com/ragingummybear/ridehud" },
     ],
     body: `I wanted my ride footage to look like a race broadcast, with power, heart rate and the climb on screen. The tools I found were desktop apps, paid, or wanted my files uploaded, so I built one that runs entirely in the browser.
 
