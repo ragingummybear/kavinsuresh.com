@@ -1,11 +1,13 @@
 # kavinsuresh.com
 
-A small poetry site. No build step: plain HTML hosted on GitHub Pages.
+A small personal site with poems and a portfolio. No build step: plain HTML hosted on GitHub Pages.
 
 ## Files
 
 - `index.html`, `style.css`, `app.js`: the page, its styles and its logic
-- `poems.js`: your poems. This is the only file you need to edit.
+- `poems.js`: your poems
+- `projects.js`: your portfolio projects (shown at kavinsuresh.com/#/portfolio)
+- `ridehud/`: the RideHUD app, served at kavinsuresh.com/ridehud/
 - `CNAME`: tells GitHub Pages to serve the site at kavinsuresh.com
 
 ## Add a poem
@@ -26,6 +28,10 @@ new stanza`,
 Commit and push. The site updates in about a minute.
 
 If a poem contains a backtick (`) or `${`, put a backslash in front of it.
+
+## Add a project
+
+Open `projects.js`, copy the block, paste it at the top of the list and edit the title, date, summary, tags, image, links and body. Commit and push.
 
 ## One-time setup
 

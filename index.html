@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Kavin Suresh</title>
-<meta name="description" content="Poems by Kavin Suresh">
+<meta name="description" content="Poems and projects by Kavin Suresh">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
@@ -14,7 +14,7 @@
 <div class="wrap">
   <header>
     <div class="name"><a href="#/">Kavin Suresh</a></div>
-    <div class="tag">poems</div>
+    <nav class="sitenav" aria-label="Sections"><a href="#/" id="nav-poems">poems</a><a href="#/portfolio" id="nav-portfolio">portfolio</a></nav>
   </header>
   <main id="app"></main>
   <footer>&copy; <span id="yr"></span> Kavin Suresh</footer>
@@ -29,7 +29,7 @@
     s.src = files[0] + "?v=" + Date.now();
     s.onload = () => load(files.slice(1));
     document.body.appendChild(s);
-  })(["poems.js", "app.js"]);
+  })(["poems.js", "projects.js", "app.js"]);
 </script>
 </body>
 </html>

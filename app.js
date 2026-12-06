@@ -179,8 +179,37 @@ function mountAnimation(p) {
   document.head.appendChild(s);
 }
 
+// ---------- portfolio ----------
+const projects = window.PROJECTS || [];
+function renderPortfolio() {
+  document.title = "Portfolio | Kavin Suresh";
+  app.innerHTML = `<section class="portfolio">
+    <p class="intro">Things I've built outside of work.</p>
+    ${projects.length ? projects.map(p => `
+      <article class="project" id="${esc(slugify(p.title))}">
+        ${p.image ? `<a class="shot" href="${esc((p.links && p.links[0] && p.links[0].href) || p.image)}"><img src="${esc(p.image)}" alt="${esc(p.imageAlt || p.title)}" loading="lazy"></a>` : ""}
+        <h2>${esc(p.title)}</h2>
+        <div class="d">${esc(fmt(p.date))}${p.tags && p.tags.length ? " &middot; " + p.tags.map(esc).join(", ") : ""}</div>
+        <p class="summary">${esc(p.summary || "")}</p>
+        ${p.body ? `<div class="pbody">${renderNote(p.body)}</div>` : ""}
+        ${p.links && p.links.length ? `<p class="plinks">${p.links.map(l =>
+          `<a href="${esc(l.href)}"${/^https?:/.test(l.href) ? ' target="_blank" rel="noopener"' : ""}>${esc(l.label)} &rarr;</a>`).join("")}</p>` : ""}
+      </article>`).join("") : '<p class="empty">Nothing here yet.</p>'}
+  </section>`;
+}
+
+function setNav(which) {
+  for (const k of ["poems", "portfolio"]) {
+    const a = document.getElementById("nav-" + k);
+    if (!a) continue;
+    if (k === which) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+  }
+}
+
 function route() {
   const slug = decodeURIComponent(location.hash.replace(/^#\/?/, ""));
+  if (slug === "portfolio") { setNav("portfolio"); renderPortfolio(); window.scrollTo(0, 0); return; }
+  setNav("poems");
   const day = slug.match(/^day\/(\d{4}-\d{2}-\d{2})$/);
   const i = poems.findIndex(p => p.slug === slug);
   if (day) renderDay(day[1]);
