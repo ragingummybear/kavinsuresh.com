@@ -2,9 +2,12 @@ import { parseRideFile, videoCreationTime } from './parse.js';
 import { buildRide } from './ride.js';
 import { drawOverlay, drawDemoScene, DEFAULTS, fmt } from './overlay.js';
 import { recordClip, saveBlob, pickFormat } from './export.js';
+import { createTrim } from './trim.js';
 
 // Set this to your repository URL to show a "View source" link in the header.
 const REPO_URL = 'https://github.com/ragingummybear/ridehud';
+// Set this to a donation page (Buy Me a Coffee, Ko-fi, GitHub Sponsors...) to show "Support RideHUD".
+const DONATE_URL = '';
 const DEMO_CLIP = 75; // seconds of stand-in footage when no video is loaded
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +24,7 @@ const state = {
   ride: null, userRide: false, rideBase: 'ride',
   video: null, videoUrl: null, created: null,
   offset: 0, demoT: 0, playing: false, lastTick: 0,
-  inPt: 0, outPt: DEMO_CLIP, exporting: null, dirty: true,
+  exporting: null, dirty: true,
   opts: loadOpts(),
 };
 
@@ -60,7 +63,7 @@ async function setRide(file, isUser = true) {
     if (state.video) applyTimestampSync(false);
     else state.offset = hardestMinute(ride);
     buildToggles();
-    updateBadge(); updateSyncText(); drawTimeline();
+    updateBadge(); updateSyncText(); drawTimeline(); trim.redrawBg();
     state.dirty = true;
   } catch (e) {
     showErr(`Couldn't read ${file.name}: ${e.message}`);
@@ -114,9 +117,9 @@ async function setVideo(file) {
   const when = state.created ? new Date(state.created).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'no timestamp found';
   els.videoMeta.textContent = `${v.videoWidth}×${v.videoHeight} · ${fmt.time(v.duration)} · ${when}`;
   els.autoSync.disabled = !(state.created || file.lastModified);
-  state.inPt = 0; state.outPt = v.duration;
+  trim.reset();
   applyTimestampSync(true);
-  sizeCanvas(); updateBadge(); updateRange(); drawTimeline();
+  sizeCanvas(); updateBadge(); drawTimeline();
   state.dirty = true;
 }
 
@@ -157,8 +160,12 @@ function loop(now) {
   if (!state.exporting) {
     if (!state.video && state.playing) {
       state.demoT += (now - state.lastTick) / 1000;
-      if (state.demoT >= DEMO_CLIP) { state.demoT = 0; }
       state.dirty = true;
+    }
+    if (state.playing && trim) {
+      const t = clipT(), p = trim.playable(t);
+      if (p === null) { setPlaying(false); seek(trim.first()); }
+      else if (p > t + 0.01) seek(p);
     }
     state.lastTick = now;
     if (state.video && !els.video.paused) state.dirty = true;
@@ -169,12 +176,14 @@ function loop(now) {
       if (document.activeElement !== els.scrub) els.scrub.value = Math.round((clipT() / d) * 1000);
       els.tc.textContent = `${fmt.time(clipT())} / ${fmt.time(d)}`;
       drawTimeline();
+      trim?.playhead(clipT());
     }
   }
   requestAnimationFrame(loop);
 }
 
 function setPlaying(p) {
+  if (p && trim && trim.playable(clipT()) === null) seek(trim.first());
   state.playing = p;
   if (state.video) p ? els.video.play() : els.video.pause();
   els.playIcon.setAttribute('d', p ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4l13 8-13 8z');
@@ -230,7 +239,8 @@ function drawTimeline() {
   // video window, export range and playhead
   const a = X(state.offset), b = X(state.offset + clipDur());
   g.fillStyle = accent; g.globalAlpha = 0.16; g.fillRect(a, top - 6, b - a, ph + 6);
-  g.globalAlpha = 0.32; g.fillRect(X(state.offset + state.inPt), top - 6, X(state.offset + state.outPt) - X(state.offset + state.inPt), ph + 6);
+  g.globalAlpha = 0.32;
+  for (const r of trim ? trim.ranges() : []) g.fillRect(X(state.offset + r.s), top - 6, X(state.offset + r.e) - X(state.offset + r.s), ph + 6);
   g.globalAlpha = 1; g.strokeStyle = accent; g.lineWidth = 2; g.strokeRect(a, top - 6 + 1, Math.max(2, b - a), ph + 4);
   const p = X(state.offset + clipT());
   g.fillStyle = ink; g.fillRect(p - 1, top - 6, 2, ph + 8);
@@ -246,6 +256,7 @@ function setOffset(o) {
   const lim = state.ride ? state.ride.n : 0;
   state.offset = Math.round(Math.max(-clipDur() + 1, Math.min(lim - 1, o)) * 10) / 10;
   updateSyncText(); state.dirty = true;
+  trim.redrawBg();
 }
 
 {
@@ -301,7 +312,7 @@ function seg(id, key, cast = (v) => v) {
   });
   sync();
 }
-seg('units', 'units'); seg('powerAvg', 'powerAvg', Number); seg('look', 'style');
+seg('units', 'units'); seg('powerAvg', 'powerAvg', Number); seg('look', 'style'); seg('ftpPct', 'ftpPct', (v) => v === '1');
 els.ftp.value = state.opts.ftp;
 els.ftp.addEventListener('input', () => { state.opts.ftp = Math.max(0, +els.ftp.value || 0); saveOpts(); });
 els.scale.value = state.opts.scale;
@@ -313,7 +324,7 @@ els.scale.addEventListener('input', () => { state.opts.scale = +els.scale.value;
   root.append(...colors.map((c) => {
     const b = document.createElement('button');
     b.dataset.c = c; b.style.background = c; b.setAttribute('aria-label', 'Accent ' + c);
-    b.addEventListener('click', () => { state.opts.accent = c; sync(); saveOpts(); drawTimeline(); });
+    b.addEventListener('click', () => { state.opts.accent = c; sync(); saveOpts(); drawTimeline(); trim.redrawBg(); });
     return b;
   }));
   sync();
@@ -325,12 +336,50 @@ els.play.addEventListener('click', () => setPlaying(!state.playing));
 els.video.addEventListener('ended', () => setPlaying(false));
 els.video.addEventListener('seeked', () => (state.dirty = true));
 els.scrub.addEventListener('input', () => seek((els.scrub.value / 1000) * clipDur()));
-function updateRange() { els.range.textContent = `${fmt.time(state.inPt)} to ${fmt.time(state.outPt)} (${fmt.time(state.outPt - state.inPt)})`; }
-$('setIn').addEventListener('click', () => { state.inPt = Math.min(clipT(), state.outPt - 1); updateRange(); state.dirty = true; });
-$('setOut').addEventListener('click', () => { state.outPt = Math.max(clipT(), state.inPt + 1); updateRange(); state.dirty = true; });
+function updateRange() {
+  if (!trim) return;
+  const kept = trim.kept(), n = trim.ranges().length, d = clipDur();
+  els.range.textContent = fmt.time(kept) + (n > 1 ? ` in ${n} parts` : '');
+  $('trimText').textContent = trim.isTrimmed() ? `Keeping ${fmt.time(kept)} of ${fmt.time(d)}${n > 1 ? ` in ${n} parts` : ''}` : `Keeping all ${fmt.time(d)}`;
+  const s = trim.selected();
+  const cut = $('cutBtn');
+  cut.disabled = !s;
+  cut.textContent = s && !s.keep ? 'Restore section' : 'Remove section';
+  $('trimReset').disabled = !trim.isTrimmed();
+}
+// background of the trim bar: ride power under the clip, so stops and efforts are easy to spot
+function drawTrimBg(c, d) {
+  const W = c.clientWidth, H = c.clientHeight, dpr = window.devicePixelRatio || 1;
+  if (!W || !H) return;
+  c.width = Math.round(W * dpr); c.height = Math.round(H * dpr);
+  const g = c.getContext('2d'); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const ride = state.ride; if (!ride || !d) return;
+  const a = ride.s.power10 || ride.s.speed; if (!a) return;
+  // scale to this clip's own range so its efforts and stops stand out
+  let max = 100;
+  for (let i = Math.max(0, Math.floor(state.offset)); i < Math.min(ride.n, state.offset + d); i++) if (a[i] > max) max = a[i];
+  g.beginPath(); g.moveTo(0, H);
+  for (let x = 0; x <= W; x += 2) {
+    const i = Math.round(state.offset + (x / W) * d);
+    const v = i >= 0 && i < ride.n && Number.isFinite(a[i]) ? a[i] / max : 0;
+    g.lineTo(x, H - v * H * 0.85);
+  }
+  g.lineTo(W, H); g.closePath();
+  g.fillStyle = state.opts.accent; g.globalAlpha = 0.45; g.fill();
+  g.globalAlpha = 1; g.lineWidth = 1.5; g.strokeStyle = state.opts.accent; g.stroke();
+}
+const trim = createTrim({
+  track: $('track'), getDur: clipDur, getT: clipT, seek: (t) => seek(t),
+  onChange: () => { updateRange(); drawTimeline(); state.dirty = true; }, drawBg: drawTrimBg,
+});
+$('splitBtn').addEventListener('click', () => { if (!trim.split()) showErr('Move the playhead away from an existing split or the clip edge to split here.'); else showErr(''); });
+$('cutBtn').addEventListener('click', () => trim.toggleSelected());
+$('trimReset').addEventListener('click', () => trim.reset());
 document.addEventListener('keydown', (e) => {
   if (e.target.closest('input,select,textarea,button,canvas')) return;
   if (e.code === 'Space') { e.preventDefault(); setPlaying(!state.playing); }
+  if (e.key === 's' || e.key === 'S') trim.split();
+  if ((e.key === 'Delete' || e.key === 'Backspace') && trim.selected()) { e.preventDefault(); trim.toggleSelected(); }
 });
 
 function updateBadge() {
@@ -405,10 +454,11 @@ els.exportBtn.addEventListener('click', async () => {
   setP(0);
   try {
     const { blob, ext } = await recordClip({
-      canvas: els.out, video: state.video ? els.video : null, start: state.inPt, end: state.outPt,
+      canvas: els.out, video: state.video ? els.video : null, ranges: trim.ranges(),
       render, onProgress: setP, signal: ac.signal,
     });
     setP(1);
+    if (DONATE_URL) $('thanks').hidden = false;
     await saveBlob(blob, `${state.video ? state.video.name.replace(/\.[^.]+$/, '') : state.rideBase}-ridehud.${ext}`);
   } catch (e) {
     if (e.name !== 'AbortError') showErr('Export failed: ' + e.message);
@@ -424,7 +474,8 @@ els.pngBtn.addEventListener('click', () => {
 
 // ---------- start ----------
 if (REPO_URL) { const a = $('repo'); a.href = REPO_URL; a.hidden = false; }
-sizeCanvas(); updateRange(); buildToggles(); updateBadge();
+if (DONATE_URL) { const a = $('donate'); a.href = DONATE_URL; a.hidden = false; $('thanksLink').href = DONATE_URL; }
+sizeCanvas(); buildToggles(); updateBadge(); trim.reset();
 document.fonts.load('700 40px "Barlow Condensed"').finally(() => (state.dirty = true));
 fetch('sample/sample-ride.gpx')
   .then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.status))))

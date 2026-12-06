@@ -14,7 +14,7 @@ export const zoneOf = (w, ftp) => (ftp > 0 && Number.isFinite(w) ? ZONES.findInd
 
 export const DEFAULTS = {
   widgets: { power: true, hr: true, cad: true, speed: true, grade: true, elev: true, map: true, time: true },
-  units: 'imperial', ftp: 250, powerAvg: 3, style: 'panels', scale: 1, accent: '#ff4d2e',
+  units: 'imperial', ftp: 250, ftpPct: true, powerAvg: 3, style: 'panels', scale: 1, accent: '#ff4d2e',
 };
 
 const NUM = '"Barlow Condensed", "Arial Narrow", sans-serif';
@@ -141,7 +141,7 @@ function drawPower(ctx, x, y, w, h, u, ride, t, o, clean) {
       rr(ctx, bx + i * seg, by - (i === z ? 4 * u : 0), seg - 3 * u, (i === z ? 12 : 6) * u, 2 * u);
       ctx.fill();
     }
-    if (z >= 0) label(ctx, `Z${z + 1} ${ZONES[z].name}${o.ftp ? ' · ' + Math.round((watts / o.ftp) * 100) + '% FTP' : ''}`, bx, by - 14 * u, u * 0.9, zc);
+    if (z >= 0) label(ctx, `Z${z + 1} ${ZONES[z].name}${o.ftpPct ? ' · ' + Math.round((watts / o.ftp) * 100) + '% FTP' : ''}`, bx, by - 14 * u, u * 0.9, zc);
   }
 
   // last 30 s sparkline as bars

@@ -14,6 +14,7 @@ RideHUD runs entirely in the browser. Ride files and video are read locally and 
 - **Syncs the ride to the video** automatically from the clip's recorded creation time (the MP4/MOV `mvhd` box). You can then fine-tune it by dragging the video's window along a ride timeline or nudging it by ±1 s and ±10 s.
 - **Draws a broadcast-style overlay** with power (1 s, 3 s or 10 s average), FTP zone and a 30-second power history, heart rate, cadence, speed, grade, an elevation profile with progress, a route map and ride time. Each widget can be toggled on or off.
 - **Styles**: panels or a clean text-only look, adjustable size, five accent colours, imperial or metric units.
+- **Trims and cuts**: drag the ends of the trim bar to trim the start and finish, or split at the playhead and remove sections to cut out the middle. The trim bar shows the ride's power under the clip, so stops and efforts are easy to spot.
 - **Exports** the trimmed clip with the overlay burned in and the original audio kept, as MP4 where the browser supports it and WebM otherwise. It can also save a single frame as a PNG.
 - **Handles any aspect ratio**, so vertical phone clips get the same overlay as landscape.
 - With no files loaded it shows a **synthetic sample ride** over stand-in footage and starts at the ride's hardest minute, so you can try it in a few seconds.
@@ -24,10 +25,10 @@ RideHUD runs entirely in the browser. Ride files and video are read locally and 
 
 1. Open the app and drop in a ride file (`.gpx`, `.fit` or `.tcx`) and a video.
 2. Check the sync. If the camera clock was off, drag the highlighted window on the timeline. A sprint, a hard stop or a power spike makes an easy reference point.
-3. Choose the widgets and style, then set the in and out points with **Set in** and **Set out**.
+3. Choose the widgets and style. Trim the clip with the trim bar: drag its ends, or split at the playhead (`S`) and remove a section to cut it out.
 4. Click **Export video**. Export runs in real time, so keep the tab in front while it records.
 
-Keyboard: `Space` plays and pauses. With the timeline focused, `←` and `→` move the sync by 1 s, or by 10 s with `Shift`.
+Keyboard: `Space` plays and pauses, `S` splits at the playhead, `Delete` removes or restores the selected section. With the timeline focused, `←` and `→` move the sync by 1 s, or by 10 s with `Shift`.
 
 ## Run it locally
 
@@ -41,6 +42,8 @@ python3 -m http.server 8000
 ```
 
 ES modules need to be served over HTTP, so opening `index.html` straight from disk won't work.
+
+To show a **Support RideHUD** button, set `DONATE_URL` at the top of `js/main.js` to your donation page.
 
 To host it, turn on **GitHub Pages** for the repo (Settings, then Pages, deploy from the `main` branch root). `REPO_URL` at the top of `js/main.js` sets the "View source" link in the header.
 

@@ -37,14 +37,15 @@ function audioFor(video) {
  * @param {object} p
  * @param {HTMLCanvasElement} p.canvas   canvas that render() draws into
  * @param {HTMLVideoElement|null} p.video  source video, or null for the demo scene
- * @param {number} p.start  clip start (s)   @param {number} p.end  clip end (s)
+ * @param {{s:number,e:number}[]} p.ranges  clip time ranges to keep, in order
  * @param {(t:number)=>void} p.render   draws the frame for clip time t
  * @param {(f:number)=>void} p.onProgress   0..1
  * @param {AbortSignal} p.signal
  */
-export async function recordClip({ canvas, video, start, end, fps = 30, render, onProgress, signal }) {
+export async function recordClip({ canvas, video, ranges, fps = 30, render, onProgress, signal }) {
   const fmt = pickFormat();
   if (!fmt) throw new Error('This browser cannot record video. Try a current version of Chrome, Edge or Safari.');
+  if (!ranges?.length) throw new Error('Nothing to export: every part of the clip is trimmed out.');
   const stream = canvas.captureStream(fps);
   let graph = null;
   if (video) {
@@ -64,47 +65,59 @@ export async function recordClip({ canvas, video, start, end, fps = 30, render, 
   const chunks = [];
   rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
   const stopped = new Promise((res) => (rec.onstop = res));
+  const total = ranges.reduce((a, r) => a + r.e - r.s, 0);
+  let done = 0, aborted = false;
+  signal?.addEventListener('abort', () => (aborted = true), { once: true });
+  const check = () => { if (aborted) throw new DOMException('Export cancelled', 'AbortError'); };
 
-  if (video) {
-    video.pause();
-    video.muted = false;
-    video.currentTime = start;
-    await new Promise((res) => video.addEventListener('seeked', res, { once: true }));
-  }
-  render(start);
-  rec.start(500);
-
-  await new Promise((resolve, reject) => {
-    let done = false;
-    const finish = () => { if (!done) { done = true; resolve(); } };
-    signal?.addEventListener('abort', () => { done = true; reject(new DOMException('Export cancelled', 'AbortError')); }, { once: true });
-    if (video) {
-      const tick = () => {
-        if (done) return;
-        const t = video.currentTime;
-        render(t);
-        onProgress?.((t - start) / (end - start));
-        if (t >= end || video.ended) return finish();
-        video.requestVideoFrameCallback ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
-      };
-      video.play().then(() => tick(), reject);
-    } else {
-      const t0 = performance.now();
-      const tick = () => {
-        if (done) return;
-        const t = start + (performance.now() - t0) / 1000;
-        render(Math.min(t, end));
-        onProgress?.((t - start) / (end - start));
-        if (t >= end) return finish();
-        requestAnimationFrame(tick);
-      };
-      tick();
+  try {
+    for (const [i, r] of ranges.entries()) {
+      check();
+      // jump to the next kept part while the recorder is paused, so the cut is seamless
+      if (video) {
+        video.pause();
+        video.muted = false;
+        video.currentTime = r.s;
+        await new Promise((res) => video.addEventListener('seeked', res, { once: true }));
+      }
+      render(r.s);
+      if (i === 0) rec.start(500); else rec.resume();
+      await new Promise((resolve, reject) => {
+        const fin = () => resolve();
+        if (video) {
+          const tick = () => {
+            if (aborted) return reject(new DOMException('Export cancelled', 'AbortError'));
+            const t = video.currentTime;
+            render(Math.min(t, r.e));
+            onProgress?.((done + Math.min(t, r.e) - r.s) / total);
+            if (t >= r.e - 0.02 || video.ended) return fin();
+            video.requestVideoFrameCallback ? video.requestVideoFrameCallback(tick) : requestAnimationFrame(tick);
+          };
+          // frame callbacks stop when the video ends, so listen for the end too
+          video.addEventListener('ended', fin, { once: true });
+          video.play().then(() => tick(), reject);
+        } else {
+          const t0 = performance.now();
+          const tick = () => {
+            if (aborted) return reject(new DOMException('Export cancelled', 'AbortError'));
+            const t = r.s + (performance.now() - t0) / 1000;
+            render(Math.min(t, r.e));
+            onProgress?.((done + Math.min(t, r.e) - r.s) / total);
+            if (t >= r.e) return fin();
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }
+      });
+      if (video) video.pause();
+      if (rec.state === 'recording') rec.pause();
+      done += r.e - r.s;
     }
-  }).finally(() => {
+  } finally {
     if (video) video.pause();
     if (graph) graph.speakers.gain.value = 1;
     if (rec.state !== 'inactive') rec.stop();
-  });
+  }
   await stopped;
   stream.getVideoTracks().forEach((t) => t.stop());
   return { blob: new Blob(chunks, { type: fmt.mime.split(';')[0] }), ext: fmt.ext };
