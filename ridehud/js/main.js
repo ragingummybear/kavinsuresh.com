@@ -343,8 +343,8 @@ function updateBadge() {
   v.dataset.state = state.video ? 'done' : 'empty';
   $('rideState').textContent = state.userRide ? 'Loaded' : 'Using the sample ride';
   $('videoState').textContent = state.video ? 'Loaded' : 'Not added yet';
-  $('ridePick').textContent = state.userRide ? 'Replace' : 'Choose ride file';
-  $('videoPick').textContent = state.video ? 'Replace' : 'Choose video';
+  $('ridePick').textContent = state.userRide ? 'Replace' : 'Add';
+  $('videoPick').textContent = state.video ? 'Replace' : 'Add';
 }
 
 // ---------- files: pickers and drag-and-drop ----------
