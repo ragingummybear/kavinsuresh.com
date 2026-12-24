@@ -8,6 +8,7 @@ A small personal site with poems and a portfolio. No build step: plain HTML host
 - `poems.js`: your poems
 - `projects.js`: your portfolio projects (shown at kavinsuresh.com/#/portfolio)
 - `ridehud/`: the RideHUD app, served at kavinsuresh.com/ridehud/
+- `soloway/`: the Soloway cycling game, served at kavinsuresh.com/soloway/
 - `CNAME`: tells GitHub Pages to serve the site at kavinsuresh.com
 
 ## Add a poem

@@ -6,6 +6,22 @@
 
 window.PROJECTS = [
   {
+    title: "Soloway",
+    date: "2026-12-23",
+    summary: "A solo indoor cycling game that runs in the browser, controls a smart trainer over Bluetooth and exports rides for Strava.",
+    tags: ["Game", "JavaScript", "Three.js", "Web Bluetooth", "Cycling"],
+    image: "soloway/preview.jpg",
+    imageAlt: "A cyclist riding a mountain road in Soloway, with power, cadence, speed, grade and an elevation profile along the bottom and a workout panel at the top left",
+    links: [
+      { label: "Play it", href: "soloway/" },
+    ],
+    body: `Soloway is an indoor cycling game for riding alone. Pick one of three roads on a made-up island (a town criterium, a rolling coast loop or a switchback climb) and pedal. Resistance follows the hills, and your best lap rides alongside you as a ghost.
+
+There are 39 structured workouts, from easy endurance to sprints. Every target is a percentage of FTP, the power you can hold for about an hour, so each workout scales to the rider. Any of them can be saved as a Garmin workout file or sent to a Garmin calendar through Intervals.icu.
+
+Under the hood: Web Bluetooth for trainers, power meters and heart rate straps, a physics model for speed, terrain generated around each road, and a FIT encoder for ride and workout files. It all ships as one HTML page with no account. No trainer? Choose "Try with keyboard" and use the arrow keys.`,
+  },
+  {
     title: "RideHUD",
     date: "2026-12-06",
     summary: "A browser app that overlays power, heart rate and route data from a ride file onto cycling video.",
