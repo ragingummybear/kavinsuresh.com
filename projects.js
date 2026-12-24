@@ -15,7 +15,7 @@ window.PROJECTS = [
     links: [
       { label: "Play it", href: "soloway/" },
     ],
-    body: `Soloway is an indoor cycling game for riding alone. Pick one of 24 roads on a made-up island, from half-mile town laps to a 50 mile loop, and pedal. Resistance follows the hills. Ride alone against the ghost of your best lap, follow a pacing partner, or race a field of bots that draft, attack and sprint.
+    body: `Soloway is an indoor cycling game for riding alone. Pick one of 26 roads, from half-mile town laps to a 50 mile loop, and pedal. Most are on a made-up island, plus the real Seward Park crit course in Seattle. Resistance follows the hills. Ride alone against the ghost of your best lap, follow a pacing partner, or race teams of bots with their own riding styles and tactics.
 
 There are 39 structured workouts, from easy endurance to sprints. Every target is a percentage of FTP, the power you can hold for about an hour, so each workout scales to the rider. Any of them can be saved as a Garmin workout file or sent to a Garmin calendar through Intervals.icu.
 
