@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>Private page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+:root { --bg:#faf8f4; --ink:#1f1d1a; --muted:#746e64; --rule:#e4dfd6; --accent:#9a3b2e; --train:#4d6b74; color-scheme: light dark; }
+@media (prefers-color-scheme: dark) { :root { --bg:#161513; --ink:#e9e4da; --muted:#9d968a; --rule:#2c2a26; --accent:#d98a74; --train:#8fb3bd; } }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"EB Garamond",Georgia,"Times New Roman",serif; font-size:19px; line-height:1.5; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wrap { max-width: 58rem; margin: 0 auto; padding: 3rem 1.5rem; }
+.name { font-size:1.05rem; letter-spacing:.14em; text-transform:uppercase; font-weight:500; }
+.btn { background:none; border:1px solid var(--rule); border-radius:999px; min-height:44px; padding:.3rem 1.1rem; }
+.btn:hover { border-color:var(--accent); color:var(--accent); }
+
+#gate { max-width: 22rem; margin: 18vh auto 0; }
+#gate label.f { display:block; color:var(--muted); font-style:italic; margin:1.6rem 0 .4rem; }
+#gate input[type=password] { width:100%; min-height:48px; padding:.4rem .8rem; font-size:1.05rem; background:transparent; border:1px solid var(--muted); border-radius:6px; }
+#gate .rem { display:flex; align-items:center; gap:.6rem; min-height:48px; }
+#gate .rem input { width:20px; height:20px; accent-color:var(--accent); }
+#gate .go { background:var(--ink); color:var(--bg); border-color:var(--ink); }
+#gate .go:hover { background:var(--accent); border-color:var(--accent); color:var(--bg); }
+#msg { min-height:1.6em; margin:.9rem 0 0; color:var(--accent); }
+
+.top { display:flex; justify-content:space-between; align-items:center; gap:1rem; }
+.next { margin:1.6rem 0 2rem; font-size:1.25rem; line-height:1.4; max-width:34rem; }
+.next b { font-weight:500; color:var(--accent); }
+.bar { display:flex; align-items:center; gap:.5rem; margin-bottom:.9rem; }
+.bar h1 { font-weight:400; font-size:2rem; line-height:1.1; margin:0 auto 0 0; }
+.sq { width:44px; padding:0; font-size:1.2rem; line-height:1; }
+.sq:disabled { opacity:.35; cursor:default; border-color:var(--rule); color:inherit; }
+.dow { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); color:var(--muted); font-size:.85rem; }
+.dow span { padding:.2rem .4rem; }
+.week { position:relative; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); grid-auto-rows:min-content; border-top:1px solid var(--rule); min-height:6.6rem; padding-bottom:1.9rem; row-gap:3px; }
+#grid { border-bottom:1px solid var(--rule); }
+.num { grid-row:1; padding:.2rem .4rem; font-size:.95rem; font-variant-numeric:lining-nums; }
+.num.out { color:var(--muted); opacity:.55; }
+.num.today span { display:inline-block; min-width:1.7em; margin-left:-.35em; text-align:center; border-radius:99px; background:var(--ink); color:var(--bg); }
+.ev { min-width:0; margin:0 3px; padding:.12rem .4rem; border:1px solid transparent; border-radius:5px; font-size:.92rem; line-height:1.2; text-align:left; overflow-wrap:break-word; hyphens:manual; background:none; min-height:28px; }
+.ev.A { background:var(--accent); color:var(--bg); font-weight:500; }
+.ev.B { background:color-mix(in srgb,var(--accent) 20%,var(--bg)); }
+.ev.C { border-color:color-mix(in srgb,var(--accent) 45%,var(--bg)); }
+.ev.skip { background:none; border:1px dashed var(--muted); color:var(--muted); text-decoration:line-through; font-weight:400; }
+.ev:hover { outline:2px solid var(--ink); }
+.trains { position:absolute; left:0; right:0; bottom:3px; display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); }
+.tr { grid-row:1; min-width:0; height:1.5rem; padding:0 .4rem; border:0; font-size:.85rem; font-style:italic; line-height:1.5rem; text-align:left; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; background:color-mix(in srgb,var(--train) 9%,var(--bg)); }
+.tr.t1 { background:color-mix(in srgb,var(--train) 20%,var(--bg)); }
+.tr.t2 { background:color-mix(in srgb,var(--train) 36%,var(--bg)); }
+.tr.s { border-radius:5px 0 0 5px; margin-left:3px; } .tr.e { border-radius:0 5px 5px 0; margin-right:3px; } .tr.s.e { border-radius:5px; }
+.key { display:flex; flex-wrap:wrap; gap:.4rem 1.1rem; margin:.9rem 0 2.6rem; color:var(--muted); font-size:.9rem; }
+.key i { display:inline-block; width:1rem; height:1rem; border-radius:4px; vertical-align:-.15rem; margin-right:.4rem; min-height:0; padding:0; }
+.cols { display:grid; grid-template-columns:3fr 2fr; gap:3rem; }
+h2 { font-weight:400; font-size:1.4rem; margin:0 0 .4rem; }
+.item { padding:.9rem .6rem; margin:0 -.6rem; border-top:1px solid var(--rule); scroll-margin-top:1rem; }
+.item.on { background:color-mix(in srgb,var(--accent) 10%,var(--bg)); }
+.item h3 { font-weight:500; font-size:1.1rem; margin:0; line-height:1.3; }
+.item .m { color:var(--muted); font-size:.95rem; }
+.item p { margin:.25rem 0 0; }
+.item.skip h3 { text-decoration:line-through; font-weight:400; color:var(--muted); }
+.none { color:var(--muted); font-style:italic; margin:.4rem 0; }
+.foot { margin-top:3rem; color:var(--muted); font-size:.9rem; }
+.foot a { color:var(--accent); text-decoration:underline; text-underline-offset:3px; }
+@media (max-width:640px) {
+  .wrap { padding:1.6rem 1.1rem 2.5rem; }
+  .next { margin:1.1rem 0 1.4rem; font-size:1.15rem; }
+  .bar h1 { font-size:1.65rem; }
+  #cal { margin:0 -.8rem; }
+  .ev { font-size:.7rem; padding:.12rem .16rem; margin:0 1px; line-height:1.12; }
+  .num { font-size:.85rem; padding:.15rem .25rem; } .dow span { padding:.2rem .25rem; }
+  .tr { font-size:.74rem; padding:0 .25rem; } .tr.s { margin-left:1px; } .tr.e { margin-right:1px; }
+  .key { margin:.8rem .8rem 2rem; }
+  .cols { grid-template-columns:minmax(0,1fr); gap:2.2rem; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <form id="gate">
+    <div class="name"><a href="/">Kavin Suresh</a></div>
+    <input type="text" name="username" autocomplete="username" value="kavin" hidden>
+    <label class="f" for="pw">This page is private. Enter the password.</label>
+    <input id="pw" type="password" autocomplete="current-password" required autofocus>
+    <label class="rem"><input id="rem" type="checkbox"> Remember on this device</label>
+    <button class="btn go" id="go">Open</button>
+    <p id="msg" role="alert"></p>
+    <noscript>This page needs JavaScript.</noscript>
+  </form>
+  <main id="app" hidden></main>
+</div>
+<script>
+const BOX = {"n":1500000,"salt":"XOvxEXBxA+DMWcqsiSg83A==","iv":"tAXcyPV/QtLlAcle","data":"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"};
+const $ = s => document.querySelector(s), un = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const store = (op, v) => { try { return op === "get" ? localStorage.getItem("private-key") : op === "set" ? localStorage.setItem("private-key", v) : localStorage.removeItem("private-key"); } catch (e) { return null; } };
+
+async function derive(pw) {
+  const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name:"PBKDF2", hash:"SHA-256", salt:un(BOX.salt), iterations:BOX.n }, k, 256));
+}
+async function open_(raw) {
+  const k = await crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["decrypt"]);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name:"AES-GCM", iv:un(BOX.iv) }, k, un(BOX.data))));
+}
+$("#gate").addEventListener("submit", async e => {
+  e.preventDefault();
+  const msg = $("#msg"), go = $("#go");
+  if (!window.crypto || !crypto.subtle) { msg.textContent = "Open this page over https to unlock it."; return; }
+  msg.textContent = ""; go.disabled = true; go.textContent = "Opening…";
+  try {
+    const raw = await derive($("#pw").value), data = await open_(raw);
+    if ($("#rem").checked) store("set", btoa(String.fromCharCode(...raw)));
+    $("#pw").value = ""; show(data);
+  } catch (err) { msg.textContent = "That password didn't work. Try again."; $("#pw").select(); }
+  go.disabled = false; go.textContent = "Open";
+});
+(async () => { const s = store("get"); if (s) try { show(await open_(un(s))); } catch (e) { store("del"); } })();
+
+const DAY = 864e5, P = s => Date.parse(s + "T00:00:00Z"), iso = t => new Date(t).toISOString().slice(0, 10);
+const F = (t, o) => new Date(t).toLocaleDateString("en-US", { timeZone:"UTC", ...o });
+const md = t => F(t, { month:"short", day:"numeric" }), wd = t => F(t, { weekday:"short", month:"short", day:"numeric" });
+const span = (a, b, f = md) => a === b ? f(a) : f(a) + " to " + f(b);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+const now = () => { const d = new Date(); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };
+
+function show(D) {
+  const races = D.races.map(([name, short, s, e, type, pri, status, goal, notes, off], id) => ({ id, name, short:short.replace(/-/g, "\u00ad"), s:P(s), e:P(e), type, pri, status, goal, notes, off }));
+  const train = D.training.map(([name, s, e, what, hrs, lvl]) => ({ name, s:P(s), e:P(e), what, hrs, lvl }));
+  const evs = [];
+  for (const r of races) {
+    if (r.off) { for (let t = r.s; t <= r.e; t += 7 * DAY) evs.push({ r, s:t, e:t, skip:r.status === "Skip" || r.off.includes(iso(t)) }); }
+    else evs.push({ r, s:r.s, e:r.e, skip:r.status === "Skip" });
+  }
+  const rank = { A:0, B:1, C:2 };
+  const m0 = 2026 * 12 + 11, m1 = 2027 * 12 + 7, T = now(), td = new Date(T);
+  const clamp = m => Math.max(m0, Math.min(m1, m));
+  let m = clamp(td.getUTCFullYear() * 12 + td.getUTCMonth());
+  document.title = "Race calendar 2027";
+  $("#gate").hidden = true;
+  const app = $("#app"); app.hidden = false;
+  const count = t => { const n = Math.round((t - T) / DAY); return n <= 0 ? "now" : n === 1 ? "tomorrow" : "in " + n + " days"; };
+  const up = evs.filter(x => !x.skip && x.e >= T).sort((a, b) => a.s - b.s || rank[a.r.pri] - rank[b.r.pri]);
+  const n1 = up[0], nA = up.find(x => x.r.pri === "A");
+  const nextLine = !n1 ? "Season's done." : n1 === nA ? `<b>${esc(n1.r.name)}</b> is ${count(n1.s)}.` :
+    `Next up, <b>${esc(n1.r.name)}</b> ${count(n1.s)}.` + (nA ? ` Next A race, <b>${esc(nA.r.name)}</b> ${count(nA.s)}.` : "");
+  app.innerHTML = `<div class="top"><div class="name"><a href="/">Kavin Suresh</a></div><button class="btn" id="lock">Lock</button></div>
+  <p class="next">${nextLine}</p>
+  <div class="bar"><h1 id="mt" aria-live="polite"></h1><button class="btn" id="tod">Today</button><button class="btn sq" id="pv" aria-label="Previous month">‹</button><button class="btn sq" id="nx" aria-label="Next month">›</button></div>
+  <div id="cal"><div class="dow">${["Sun","Mon","Tue","Wed","Thu","Fri","Sat"].map(d => `<span>${d}</span>`).join("")}</div><div id="grid"></div>
+  <div class="key"><span><i class="ev A"></i>Main goal</span><span><i class="ev B"></i>Important</span><span><i class="ev C"></i>Training race</span><span><i class="ev skip"></i>Skipping</span><span><i class="tr t2"></i>Hard training</span><span><i class="tr t1"></i>Medium</span><span><i class="tr"></i>Easy</span></div></div>
+  <div class="cols"><section><h2>Races</h2><div id="rl"></div></section><section><h2>Training</h2><div id="tl"></div></section></div>
+  <p class="foot">Copied from your <a href="${esc(D.sheet)}" rel="noopener">race sheet</a> on ${F(P(D.asOf), { month:"long", day:"numeric", year:"numeric" })}. Check race dates before you book anything.</p>`;
+
+  function draw() {
+    const y = Math.floor(m / 12), a = Date.UTC(y, m % 12, 1), b = Date.UTC(y, m % 12 + 1, 0);
+    $("#mt").textContent = F(a, { month:"long", year:"numeric" });
+    $("#pv").disabled = m <= m0; $("#nx").disabled = m >= m1;
+    let h = "";
+    for (let w = a - new Date(a).getUTCDay() * DAY; w <= b; w += 7 * DAY) {
+      const we = w + 6 * DAY, col = (s, e) => `grid-column:${(Math.max(s, w) - w) / DAY + 1}/${(Math.min(e, we) - w) / DAY + 2}`;
+      let nums = "";
+      for (let i = 0; i < 7; i++) { const t = w + i * DAY; nums += `<div class="num${t < a || t > b ? " out" : ""}${t === T ? " today" : ""}" style="grid-column:${i + 1}"><span>${new Date(t).getUTCDate()}</span></div>`; }
+      const lanes = [];
+      const bars = evs.filter(x => x.s <= we && x.e >= w).sort((p, q) => p.skip - q.skip || (q.e - q.s) - (p.e - p.s) || p.s - q.s).map(x => {
+        let l = lanes.findIndex(L => L.every(z => x.s > z.e || x.e < z.s));
+        if (l < 0) l = lanes.push([]) - 1; lanes[l].push(x);
+        return `<button class="ev ${x.r.pri}${x.skip ? " skip" : ""}" data-r="${x.r.id}" style="${col(x.s, x.e)};grid-row:${l + 2}" aria-label="${esc(x.r.name)}, ${span(x.s, x.e)}${x.skip ? ", skipping" : ""}">${esc(x.r.short)}</button>`;
+      }).join("");
+      const tr = train.filter(x => x.s <= we && x.e >= w).map(x => `<div class="tr t${x.lvl}${x.s >= w ? " s" : ""}${x.e <= we ? " e" : ""}" style="${col(x.s, x.e)}" title="${esc(x.name)}">${esc(x.name)}</div>`).join("");
+      h += `<div class="week">${nums}${bars}<div class="trains">${tr}</div></div>`;
+    }
+    $("#grid").innerHTML = h;
+    const inM = x => x.s <= b && x.e >= a;
+    const rs = races.filter(inM).sort((p, q) => !!p.off - !!q.off || p.s - q.s);
+    $("#rl").innerHTML = rs.map(r => `<div class="item${r.status === "Skip" ? " skip" : ""}" id="r${r.id}"><h3>${esc(r.name)}</h3><div class="m">${r.off ? "Thursdays, " + span(r.s, r.e) : span(r.s, r.e, wd)} · ${esc(r.type)} · ${r.pri} race · ${esc(r.status)}</div>${r.goal ? `<p>Goal: ${esc(r.goal)}</p>` : ""}${r.notes ? `<p>${esc(r.notes)}</p>` : ""}</div>`).join("") || `<p class="none">No races this month.</p>`;
+    $("#tl").innerHTML = train.filter(inM).map(x => `<div class="item"><h3>${esc(x.name)}</h3><div class="m">${span(x.s, x.e)} · ${x.hrs === "any" ? "any hours" : esc(x.hrs) + " hours a week"}</div><p>${esc(x.what)}</p></div>`).join("") || `<p class="none">Nothing planned.</p>`;
+  }
+  const go = n => { m = clamp(n); draw(); };
+  $("#pv").onclick = () => go(m - 1); $("#nx").onclick = () => go(m + 1);
+  $("#tod").onclick = () => go(td.getUTCFullYear() * 12 + td.getUTCMonth());
+  $("#grid").onclick = e => { const c = e.target.closest("[data-r]"); if (!c) return;
+    document.querySelectorAll(".item.on").forEach(x => x.classList.remove("on"));
+    const it = $("#r" + c.dataset.r); it.classList.add("on"); it.scrollIntoView({ block:"center", behavior:matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); };
+  document.onkeydown = e => { if (app.hidden || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === "ArrowLeft") go(m - 1); if (e.key === "ArrowRight") go(m + 1); };
+  $("#lock").onclick = () => { store("del"); location.reload(); };
+  draw();
+}
+</script>
+</body>
+</html>
